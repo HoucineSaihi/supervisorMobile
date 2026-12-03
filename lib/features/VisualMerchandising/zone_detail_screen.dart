@@ -13,18 +13,23 @@ class ZoneDetailScreen extends StatelessWidget {
   final ZoneStatDto zone;
   final VmCampaignDto campaign;
 
+  /// The controller of the ExecutionScreen that pushed this zone. Passed in
+  /// rather than resolved with Get.find(), because each execution screen now
+  /// owns a tagged controller of its own, so there is no untagged global to
+  /// look up — and looking one up is how a previous campaign's state used to
+  /// bleed into another.
+  final ExecutionController controller;
+
   const ZoneDetailScreen({
     super.key,
     required this.zone,
     required this.campaign,
+    required this.controller,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // Get.find() récupère le controller déjà créé dans ExecutionScreen
-    // On n'en crée pas un nouveau !
-    final controller = Get.find<ExecutionController>();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF0F6FF),

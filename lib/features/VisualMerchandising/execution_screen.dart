@@ -26,6 +26,13 @@ class ExecutionScreen extends StatefulWidget {
 class _ExecutionScreenState extends State<ExecutionScreen> {
   late final ExecutionController controller;
 
+  /// Unique per screen visit, so every opening of a campaign gets its OWN
+  /// controller instead of reusing the one left behind by the previous
+  /// campaign. Without this, [Get.put] returns the still-registered instance
+  /// and the previous campaign's zones/guidelines ("grille") and photos are
+  /// rendered inside a freshly opened execution until the API answers.
+  late final String _controllerTag;
+
   /// Guards the start-of-campaign prompt so it is asked at most once per visit,
   /// even though [build] runs again on every observable change.
   bool _executorPromptHandled = false;
@@ -36,9 +43,20 @@ class _ExecutionScreenState extends State<ExecutionScreen> {
   @override
   void initState() {
     super.initState();
-    // On crée le controller ET on lui passe la campagne
-    controller = Get.put(ExecutionController());
+    // One controller per visit: tagged with the campaign/site plus an identity
+    // hash so two visits never share state.
+    _controllerTag =
+        'vm_exec_${campaign.campaignId}_${siteId}_${identityHashCode(this)}';
+    controller = Get.put(ExecutionController(), tag: _controllerTag);
     _initAndPrompt();
+  }
+
+  @override
+  void dispose() {
+    // Drop the controller with the screen: nothing of this campaign survives
+    // into the next one.
+    Get.delete<ExecutionController>(tag: _controllerTag, force: true);
+    super.dispose();
   }
 
   /// Loads the execution, then asks who is executing when the campaign is being
@@ -668,6 +686,7 @@ class _ExecutionScreenState extends State<ExecutionScreen> {
                               () => ZoneDetailScreen(
                                 zone: zone,
                                 campaign: vm,
+                                controller: controller,
                               ),
                               transition: Transition.rightToLeft,
                             );
