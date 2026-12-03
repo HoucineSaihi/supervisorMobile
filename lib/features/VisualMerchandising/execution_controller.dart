@@ -87,19 +87,46 @@ class ExecutionController extends GetxController {
   }
   // #endregion
 
+  /// Wipes every piece of per-campaign state.
+  ///
+  /// Called at the start of [init] so no zone, guideline grid, photo, status or
+  /// executor name of a previously opened campaign can ever be shown inside
+  /// another one — not even for the few frames before the API answers.
+  void _resetState() {
+    _campaign = null;
+    _loadedCampaignId = null;
+    _loadedSiteId = null;
+    liveCampaign.value = null;
+    zones.clear();
+    zonePhotos.clear();
+    remotePhotosByZone.clear();
+    zoneIssues.clear();
+    _removedRemotePhotoIds.clear();
+    executorName.value = '';
+    executionError.value = '';
+    submissionStatus.value = SubmissionStatus.unknown;
+    unreadCommentCount.value = 0;
+    isUploading.value = false;
+    isSavingExecutorName.value = false;
+    isCameraActive.value = false;
+    _cancelCameraRequested = false;
+  }
+
+  /// Loads a campaign/site execution from scratch.
+  ///
+  /// Always refetches: there is deliberately no "already loaded" shortcut, so
+  /// reopening a campaign shows what the server currently holds rather than a
+  /// stale in-memory copy.
   Future<void> init(VmCampaignDto campaign, int siteId) async {
-    if (_loadedCampaignId == campaign.campaignId && _loadedSiteId == siteId) {
-      liveCampaign.value = _campaign;
-      return;
-    }
+    // Clear first, and synchronously: the first build() after this runs on an
+    // empty controller instead of the previous campaign's data.
+    _resetState();
+
     _campaign = campaign;
     liveCampaign.value = campaign;
     unreadCommentCount.value = campaign.unreadCommentCount;
     _loadedCampaignId = campaign.campaignId;
     _loadedSiteId = siteId;
-    zonePhotos.clear();
-    remotePhotosByZone.clear();
-    executorName.value = '';
     zones.assignAll(campaign.allZones);
     for (final zone in campaign.allZones) {
       zonePhotos[zone.zoneId] = <String>[];
